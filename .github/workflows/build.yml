@@ -97,7 +97,7 @@ jobs:
               make -j$(nproc)
               make install)
 
-            cmake -S xpwn -B build-$arch/xpwn -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
+            cmake -S src/xpwn -B build-$arch/xpwn -DCMAKE_POLICY_VERSION_MINIMUM=3.5 \
               -DCMAKE_SYSTEM_NAME=Darwin -DCMAKE_OSX_SYSROOT=$sdk \
               -DCMAKE_OSX_ARCHITECTURES=$arch -DCMAKE_OSX_DEPLOYMENT_TARGET=${target##*macos} \
               -DCMAKE_C_COMPILER=$llvm/clang -DCMAKE_C_COMPILER_TARGET=$target \
@@ -107,16 +107,18 @@ jobs:
               -DCMAKE_FIND_ROOT_PATH_MODE_LIBRARY=ONLY -DCMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY \
               -DOPENSSL_ROOT_DIR=$prefix -DOPENSSL_USE_STATIC_LIBS=ON \
               -DPNG_LIBRARY=$prefix/lib/libpng16.a -DPNG_PNG_INCLUDE_DIR=$prefix/include
-            make -C build-$arch/xpwn -j$(nproc) ipsw validate ticket
+            make -C build-$arch/xpwn -j$(nproc) dmg-bin hdutil hfsplus imagetool ipsw xpwntool
           done
           mkdir bin
-          $llvm/llvm-lipo -create build-x86_64/xpwn/ipsw-patch/ipsw build-arm64/xpwn/ipsw-patch/ipsw -output bin/powdersn0w
-          for tool in ticket validate; do
+          $llvm/llvm-lipo -create build-x86_64/xpwn/dmg/dmg build-arm64/xpwn/dmg/dmg -output bin/dmg
+          $llvm/llvm-lipo -create build-x86_64/xpwn/hdutil/hdutil build-arm64/xpwn/hdutil/hdutil -output bin/hdutil
+          $llvm/llvm-lipo -create build-x86_64/xpwn/hfs/hfsplus build-arm64/xpwn/hfs/hfsplus -output bin/hfsplus
+          for tool in imagetool ipsw xpwntool; do
             $llvm/llvm-lipo -create build-x86_64/xpwn/ipsw-patch/$tool build-arm64/xpwn/ipsw-patch/$tool -output bin/$tool
           done
 
       - name: Zip files
-        run: zip -r powdersn0w_macos.zip bin/
+        run: zip -r xpwn_macos.zip bin/
 
       - name: Update latest release
         env:
@@ -127,5 +129,5 @@ jobs:
             gh release view latest -R ${{ github.repository }} >/dev/null
 
           gh release upload latest \
-            powdersn0w_macos.zip \
+            xpwn_macos.zip \
             --clobber -R ${{ github.repository }}
